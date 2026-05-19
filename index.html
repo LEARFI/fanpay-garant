@@ -1,0 +1,1375 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>FanPay Garant Web Platform</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts (Roboto & Montserrat) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: #121214;
+            color: #eeeeee;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .font-brand {
+            font-family: 'Montserrat', sans-serif;
+        }
+        /* FanPay Yellow colors */
+        .bg-fanpay {
+            background-color: #ffd300;
+        }
+        .bg-fanpay:hover {
+            background-color: #e6be00;
+        }
+        .text-fanpay {
+            color: #ffd300;
+        }
+        .border-fanpay {
+            border-color: #ffd300;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1a1a1e;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2a2a30;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col overflow-x-hidden select-none">
+
+    <!-- NAVIGATION HEADER -->
+    <header class="bg-[#1a1a1e] border-b border-[#2a2a30] sticky top-0 z-40 px-3 py-3 sm:px-6">
+        <div class="max-w-7xl mx-auto flex flex-col gap-3">
+            
+            <!-- Top brand row -->
+            <div class="flex items-center justify-between w-full">
+                <!-- Logo & Brand -->
+                <div class="flex items-center gap-2">
+                    <div class="bg-fanpay text-black font-brand font-black px-2.5 py-1 rounded text-base tracking-wider">
+                        FANPAY
+                    </div>
+                    <span class="text-[10px] uppercase tracking-wider text-gray-400 font-bold font-brand hidden xs:inline-block">
+                        Гарант Сделки
+                    </span>
+                </div>
+
+                <!-- User Profile & Balance -->
+                <div class="flex items-center gap-2">
+                    <div class="flex items-center gap-2 bg-[#121214] border border-[#2a2a30] py-1 px-2.5 rounded-lg text-right">
+                        <div>
+                            <div class="flex items-center gap-1 justify-end">
+                                <span class="text-[11px] font-bold text-gray-300">@buyer_pro</span>
+                                <span id="profileVerificationBadge" onclick="triggerVerification()" class="text-[8px] px-1 py-0.2 rounded font-bold cursor-pointer bg-gray-700 text-gray-300 hover:bg-gray-600 transition-colors">
+                                    Активация 🔒
+                                </span>
+                            </div>
+                            <p class="text-xs font-black text-fanpay font-brand mt-0.5" id="headerBalance">1500 ₽</p>
+                        </div>
+                        <button onclick="openActionModal('deposit')" class="text-[9px] bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold px-1.5 py-1 rounded transition-colors">
+                            + Пополнить
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabs row & Admin button (compact for mobile) -->
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-2.5">
+                <nav class="flex w-full sm:w-auto items-center gap-1 bg-[#121214] p-1 rounded-lg border border-[#2a2a30] overflow-x-auto">
+                    <button onclick="switchTab('tab-deals')" id="nav-tab-deals" class="flex-1 sm:flex-none text-center px-3 py-2 rounded-md text-xs font-bold transition-all text-black bg-fanpay whitespace-nowrap">
+                        <i class="fa-solid fa-handshake mr-1"></i> Сделки
+                    </button>
+                    <button onclick="switchTab('tab-create')" id="nav-tab-create" class="flex-1 sm:flex-none text-center px-3 py-2 rounded-md text-xs font-bold transition-all text-gray-400 hover:text-white whitespace-nowrap">
+                        <i class="fa-solid fa-circle-plus mr-1"></i> Создать
+                    </button>
+                    <button onclick="switchTab('tab-support')" id="nav-tab-support" class="flex-1 sm:flex-none text-center px-3 py-2 rounded-md text-xs font-bold transition-all text-gray-400 hover:text-white relative whitespace-nowrap">
+                        <i class="fa-solid fa-headset mr-1"></i> Поддержка 24/7
+                        <span id="supportAlertBadge" class="absolute top-1 right-1 w-1.5 h-1.5 bg-red-500 rounded-full hidden"></span>
+                    </button>
+                </nav>
+
+                <!-- Admin Mode Toggle -->
+                <div class="flex items-center justify-between w-full sm:w-auto gap-2 border border-red-500/20 bg-red-500/5 px-3 py-1.5 rounded-lg">
+                    <label class="text-[10px] font-bold text-red-400 font-brand uppercase tracking-wider cursor-pointer" for="adminToggle">
+                        Режим админа FanPay
+                    </label>
+                    <input type="checkbox" id="adminToggle" onchange="toggleAdminMode(this)" class="w-4 h-4 accent-red-500 cursor-pointer">
+                </div>
+            </div>
+
+        </div>
+    </header>
+
+    <!-- MAIN WORKSPACE -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-3 py-4 sm:px-6">
+        
+        <!-- ADMIN CONTAINER -->
+        <div id="adminPanelBanner" class="hidden mb-4 bg-red-950/40 border-2 border-dashed border-red-500/30 p-3.5 rounded-xl flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
+            <div>
+                <h3 class="text-red-400 font-brand font-bold text-xs flex items-center justify-center sm:justify-start gap-1.5">
+                    <i class="fa-solid fa-shield-halved"></i> ПАНЕЛЬ УПРАВЛЕНИЯ FANPAY
+                </h3>
+                <p class="text-[11px] text-gray-400 mt-0.5">
+                    Начисляйте баланс покупателю, одобряйте активации (10$) и отвечайте на тикеты поддержки.
+                </p>
+            </div>
+            <button onclick="switchTab('tab-admin-dashboard')" class="w-full sm:w-auto bg-red-600 hover:bg-red-500 text-white font-bold text-xs px-4 py-2 rounded-lg transition-colors">
+                <i class="fa-solid fa-gears mr-1"></i> Админ-Консоль
+            </button>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- TAB 1: DEALS WORKSPACE (RESPONSIVE)        -->
+        <!-- ========================================== -->
+        <div id="tab-deals-content" class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            
+            <!-- Column 1: Deals List -->
+            <div id="deals-list-panel" class="lg:col-span-4 flex flex-col gap-4">
+                <div class="bg-[#1a1a1e] border border-[#2a2a30] rounded-xl p-3.5">
+                    <div class="flex justify-between items-center mb-3">
+                        <h2 class="font-brand font-bold text-xs text-gray-300 uppercase tracking-wider">Мои сделки</h2>
+                        <span class="text-xs text-gray-500 font-mono" id="dealsCountDisplay">Активно: 2</span>
+                    </div>
+
+                    <!-- Deals Cards Loop Container -->
+                    <div class="flex flex-col gap-2" id="dealsListContainer">
+                        <!-- Rendered by JS -->
+                    </div>
+                </div>
+
+                <!-- Rules Box (Hidden on Mobile for screen saving, shown on lg) -->
+                <div class="hidden lg:block bg-[#1a1a1e] border border-[#2a2a30] rounded-xl p-4 text-xs text-gray-400 leading-relaxed">
+                    <h4 class="font-brand font-bold text-gray-300 uppercase tracking-wider mb-2 text-[10px] text-fanpay">
+                        Правила Безопасности Гаранта
+                    </h4>
+                    <ul class="list-disc list-inside flex flex-col gap-1.5">
+                        <li>Не передавайте аккаунты или услуги до подтверждения оплаты Гарантом.</li>
+                        <li>Вся переписка ведется строго во встроенном чате сделки.</li>
+                        <li>При возникновении разногласий нажмите кнопку <strong class="text-red-400">Спор</strong> для вызова Арбитра FanPay.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Column 2: Deal Selected Workspace -->
+            <div id="deals-workspace-panel" class="lg:col-span-8 hidden lg:block">
+                
+                <!-- Desktop Placeholder -->
+                <div id="activeDealPlaceholder" class="bg-[#1a1a1e] border border-[#2a2a30] rounded-xl p-8 text-center flex flex-col items-center justify-center min-h-[400px]">
+                    <div class="w-12 h-12 bg-[#252529] rounded-full flex items-center justify-center text-gray-500 text-lg mb-3">
+                        <i class="fa-solid fa-comments"></i>
+                    </div>
+                    <h3 class="font-brand font-bold text-gray-300 text-sm">Выберите сделку из списка слева</h3>
+                    <p class="text-xs text-gray-500 mt-1.5 max-w-xs">
+                        Внутри каждой сделки доступен безопасный чат с контрагентом, параметры договора и управление балансом.
+                    </p>
+                </div>
+
+                <!-- Active Deal Workspace Card -->
+                <div id="activeDealWorkspace" class="bg-[#1a1a1e] border border-[#2a2a30] rounded-xl overflow-hidden flex flex-col min-h-[480px] hidden">
+                    
+                    <!-- Workspace Header (Mobile Back Button Included) -->
+                    <div class="bg-[#212126] border-b border-[#2a2a30] p-3 flex flex-col xs:flex-row items-start xs:items-center justify-between gap-2">
+                        <div class="flex items-center gap-2.5 w-full xs:w-auto">
+                            <!-- Mobile-only back button -->
+                            <button onclick="backToDealsListMobile()" class="lg:hidden text-fanpay hover:text-white mr-1 px-2.5 py-1.5 bg-[#2a2a30] rounded-lg text-xs font-bold transition-all">
+                                <i class="fa-solid fa-chevron-left mr-1"></i> Назад
+                            </button>
+                            <div>
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <h3 id="workspaceTitle" class="font-brand font-bold text-sm text-white">---</h3>
+                                    <span id="workspaceStatusBadge" class="text-[8px] font-bold px-1.5 py-0.2 rounded uppercase">---</span>
+                                </div>
+                                <p class="text-[10px] text-gray-400 mt-0.5" id="workspaceIdLabel">Сделка #---</p>
+                            </div>
+                        </div>
+                        <div class="text-right w-full xs:w-auto flex xs:flex-col items-center xs:items-end justify-between xs:justify-center border-t border-[#2a2a30] xs:border-0 pt-2 xs:pt-0 mt-1 xs:mt-0">
+                            <span class="text-[10px] text-gray-400">Сумма сделки</span>
+                            <span id="workspaceAmount" class="font-brand font-black text-base text-fanpay">0 ₽</span>
+                        </div>
+                    </div>
+
+                    <!-- Split layout for mobile: Tabbed inside workarea OR stacked nicely -->
+                    <div class="flex flex-col flex-grow">
+                        
+                        <!-- Top/Info row: Details & Actions (Collapsible/compact) -->
+                        <div class="p-3 bg-[#18181c] border-b border-[#2a2a30] flex flex-col gap-3">
+                            <details class="group" open>
+                                <summary class="list-none flex items-center justify-between cursor-pointer text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                                    <span>Показать условия договора</span>
+                                    <i class="fa-solid fa-chevron-down transition-transform group-open:rotate-180"></i>
+                                </summary>
+                                <div class="mt-2 bg-[#111114] p-2.5 rounded-lg border border-[#2a2a30]">
+                                    <p id="workspaceDescription" class="text-xs text-gray-300 leading-relaxed whitespace-pre-line">---</p>
+                                </div>
+                            </details>
+
+                            <!-- Garant Lock Box -->
+                            <div class="bg-[#212126] border border-[#2a2a30] p-3 rounded-lg">
+                                <h4 class="text-[10px] font-bold text-fanpay uppercase tracking-wider mb-1 flex items-center gap-1">
+                                    <i class="fa-solid fa-lock"></i> Баланс Гаранта
+                                </h4>
+                                <p id="workspaceEscrowHint" class="text-[11px] text-gray-400 leading-snug">Загрузка информации...</p>
+                                
+                                <div id="workspaceActionButtons" class="mt-2.5 flex flex-col sm:flex-row gap-2">
+                                    <!-- Populated by JS -->
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Chat Area (Grows to take rest of screen) -->
+                        <div class="flex flex-col bg-[#141417] flex-grow">
+                            <div class="bg-[#1c1c20] px-3 py-1.5 border-b border-[#2a2a30] text-[9px] font-bold text-gray-400 flex justify-between items-center">
+                                <span>БЕЗОПАСНЫЙ ЧАТ С КОНТРАГЕНТОМ</span>
+                                <span class="text-emerald-400"><i class="fa-solid fa-shield-halved"></i> Защищено</span>
+                            </div>
+
+                            <!-- Messages (Dynamic scroll max on mobile) -->
+                            <div id="workspaceChatMessages" class="flex-grow overflow-y-auto p-3 flex flex-col gap-2.5 max-h-[240px] min-h-[180px]">
+                                <!-- Message bubbles -->
+                            </div>
+
+                            <!-- Input Bar (Fixed bottom of chat) -->
+                            <form onsubmit="sendWorkspaceChatMessage(event)" class="p-2 bg-[#1c1c20] border-t border-[#2a2a30] flex gap-2">
+                                <input type="text" id="workspaceChatInput" placeholder="Введите ваше сообщение..." required class="flex-grow bg-[#121214] border border-[#2a2a30] rounded px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-fanpay transition-all">
+                                <button type="submit" class="bg-fanpay text-black font-bold text-xs px-3.5 py-2 rounded transition-all flex items-center justify-center shrink-0">
+                                    <i class="fa-solid fa-paper-plane"></i>
+                                </button>
+                            </form>
+                        </div>
+
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+
+        <!-- ========================================== -->
+        <!-- TAB 2: CREATE DEAL FORM                    -->
+        <!-- ========================================== -->
+        <div id="tab-create-content" class="max-w-md mx-auto bg-[#1a1a1e] border border-[#2a2a30] rounded-xl p-4 sm:p-5 hidden">
+            <h2 class="font-brand font-bold text-base text-white mb-1.5 flex items-center gap-1.5">
+                <i class="fa-solid fa-circle-plus text-fanpay"></i> Новая сделка
+            </h2>
+            <p class="text-xs text-gray-400 mb-4">
+                Заполните детали договора. Средства покупателя будут заморожены на балансе Гаранта до полного выполнения условий.
+            </p>
+
+            <form id="createDealForm" onsubmit="handleCreateDealForm(event)" class="flex flex-col gap-3.5">
+                <div class="flex flex-col gap-1">
+                    <label class="text-[11px] font-bold text-gray-300">Название товара / услуги</label>
+                    <input type="text" id="formDealTitle" placeholder="Пример: Бот автопродаж Telegram Node.js" required class="bg-[#121214] border border-[#2a2a30] rounded px-3 py-2.5 text-xs text-white placeholder-gray-600 focus:outline-none focus:border-fanpay transition-all">
+                </div>
+
+                <div class="flex flex-col gap-1">
+                    <label class="text-[11px] font-bold text-gray-300">Детальное описание условий</label>
+                    <textarea id="formDealDescription" rows="3" placeholder="Укажите сроки, доступы, объём работ и технические параметры..." required class="bg-[#121214] border border-[#2a2a30] rounded px-3 py-2 text-xs text-white placeholder-gray-600 focus:outline-none focus:border-fanpay resize-none transition-all"></textarea>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div class="flex flex-col gap-1">
+                        <label class="text-[11px] font-bold text-gray-300">Стоимость (в рублях ₽)</label>
+                        <div class="relative">
+                            <input type="number" id="formDealAmount" min="10" placeholder="Сумма" required class="w-full bg-[#121214] border border-[#2a2a30] rounded pl-3 pr-8 py-2.5 text-xs text-white focus:outline-none focus:border-fanpay transition-all">
+                            <span class="absolute right-3 top-2.5 text-xs text-gray-500 font-bold">₽</span>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col gap-1">
+                        <label class="text-[11px] font-bold text-gray-300">Ваша роль в сделке</label>
+                        <select id="formDealRole" class="bg-[#121214] border border-[#2a2a30] rounded px-3 py-2.5 text-xs text-white focus:outline-none focus:border-fanpay transition-all">
+                            <option value="buyer">Покупатель (я плачу)</option>
+                            <option value="seller">Продавец (я выполняю)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button type="submit" class="w-full mt-1.5 bg-fanpay text-black font-brand font-black text-xs py-2.5 rounded-lg transition-all uppercase tracking-wider">
+                    Инициировать сделку
+                </button>
+            </form>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- TAB 3: SUPPORT 24/7                        -->
+        <!-- ========================================== -->
+        <div id="tab-support-content" class="grid grid-cols-1 lg:grid-cols-12 gap-4 hidden">
+            
+            <!-- Send Ticket Form -->
+            <div class="lg:col-span-5 bg-[#1a1a1e] border border-[#2a2a30] rounded-xl p-4">
+                <div class="flex items-center gap-2.5 bg-fanpay/10 border border-fanpay/20 p-3 rounded-lg mb-3">
+                    <i class="fa-solid fa-headset text-fanpay text-xl"></i>
+                    <div>
+                        <h4 class="font-brand font-bold text-[11px] text-fanpay">Служба Поддержки FanPay 24/7</h4>
+                        <p class="text-[9px] text-gray-400">Разрешение споров, арбитраж сделок, выплаты</p>
+                    </div>
+                </div>
+
+                <form id="supportTicketForm" onsubmit="handleSendSupportTicket(event)" class="flex flex-col gap-3">
+                    <div class="flex flex-col gap-1">
+                        <label class="text-[10px] font-bold text-gray-400">Опишите вашу проблему или обращение</label>
+                        <textarea id="supportFormText" rows="4" placeholder="Введите текст обращения. Для споров по сделке укажите её номер." required class="bg-[#121214] border border-[#2a2a30] rounded p-2.5 text-xs text-white placeholder-gray-600 focus:outline-none focus:border-fanpay resize-none transition-all"></textarea>
+                    </div>
+
+                    <button type="submit" class="bg-fanpay text-black font-brand font-black text-xs py-2 rounded transition-all uppercase tracking-wider">
+                        Отправить обращение
+                    </button>
+                </form>
+            </div>
+
+            <!-- Tickets History -->
+            <div class="lg:col-span-7 bg-[#1a1a1e] border border-[#2a2a30] rounded-xl p-4">
+                <h3 class="font-brand font-bold text-xs text-gray-300 uppercase tracking-wider mb-3">Мои обращения</h3>
+                
+                <div id="supportTicketsList" class="flex flex-col gap-2 max-h-[300px] overflow-y-auto pr-1">
+                    <!-- Loaded dynamically -->
+                </div>
+            </div>
+
+        </div>
+
+        <!-- ========================================== -->
+        <!-- TAB 4: ADMIN CONSOLE (HIDDEN BY DEFAULT)   -->
+        <!-- ========================================== -->
+        <div id="tab-admin-dashboard-content" class="grid grid-cols-1 lg:grid-cols-12 gap-4 hidden">
+            
+            <!-- Left Side Admin: Balance Adjustment and KYC -->
+            <div class="lg:col-span-4 flex flex-col gap-4">
+                
+                <!-- Quick Control User Balance -->
+                <div class="bg-[#1a1a1e] border border-red-500/30 rounded-xl p-3.5">
+                    <h3 class="font-brand font-bold text-[11px] text-red-400 uppercase tracking-widest mb-2.5">
+                        <i class="fa-solid fa-wallet"></i> Начисление баланса
+                    </h3>
+                    <p class="text-[11px] text-gray-400 mb-3">
+                        Начисление или списание рублей с аккаунта покупателя (@buyer_pro).
+                    </p>
+                    <div class="flex flex-col gap-2">
+                        <div class="relative">
+                            <input type="number" id="adminBalanceInput" value="500" class="w-full bg-[#121214] border border-[#2a2a30] rounded px-3 py-2 text-xs text-white focus:outline-none focus:border-red-500">
+                            <span class="absolute right-3 top-2 text-xs text-gray-500 font-mono">₽</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button onclick="adminAdjustUserBalance(true)" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs py-2 rounded transition-colors">
+                                <i class="fa-solid fa-plus"></i> Начислить
+                            </button>
+                            <button onclick="adminAdjustUserBalance(false)" class="bg-rose-700 hover:bg-rose-600 text-white font-bold text-xs py-2 rounded transition-colors">
+                                <i class="fa-solid fa-minus"></i> Списать
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- KYC List -->
+                <div class="bg-[#1a1a1e] border border-[#2a2a30] rounded-xl p-3.5">
+                    <h3 class="font-brand font-bold text-[11px] text-fanpay uppercase tracking-widest mb-2.5">
+                        <i class="fa-solid fa-user-shield"></i> Активации аккаунтов ($10)
+                    </h3>
+                    <div id="adminKycArea">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Right Side Admin: Support Inbox / Chats -->
+            <div class="lg:col-span-8 bg-[#1a1a1e] border border-[#2a2a30] rounded-xl p-3.5 flex flex-col min-h-[350px]">
+                <h3 class="font-brand font-bold text-[11px] text-red-400 uppercase tracking-widest mb-3">
+                    <i class="fa-solid fa-comments"></i> Сообщения в Поддержку FanPay 24/7
+                </h3>
+
+                <div id="adminInboxArea" class="flex-grow flex flex-col gap-2.5 overflow-y-auto max-h-[300px] pr-1">
+                    <!-- Render tickets in real-time -->
+                </div>
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-[#1a1a1e] border-t border-[#2a2a30] py-4 px-3 text-center mt-auto">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-gray-500">
+            <p>© 2026 FanPay Гарант-Сервис. Все транзакции защищены.</p>
+            <div class="flex items-center gap-3">
+                <span onclick="resetDemoState()" class="text-fanpay/70 hover:text-fanpay cursor-pointer font-bold"><i class="fa-solid fa-rotate-right"></i> Перезапустить Демо</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ========================================== -->
+    <!-- MODALS OVERLAY                             -->
+    <!-- ========================================== -->
+    <div id="modalOverlay" class="fixed inset-0 bg-black/90 backdrop-blur-sm z-50 flex items-center justify-center p-3.5 opacity-0 pointer-events-none transition-all duration-300">
+        
+        <!-- Deposit Modal -->
+        <div id="modal-deposit" class="bg-[#1a1a1e] border border-[#2a2a30] max-w-xs w-full p-4 rounded-xl flex flex-col gap-3.5 hidden">
+            <div class="flex justify-between items-center border-b border-[#2a2a30] pb-2">
+                <h3 class="font-brand font-bold text-[11px] text-gray-200 uppercase tracking-widest">Пополнение</h3>
+                <i class="fa-solid fa-xmark text-gray-400 hover:text-white cursor-pointer px-1 py-0.5" onclick="closeModal()"></i>
+            </div>
+            
+            <div class="flex flex-col gap-2">
+                <label class="text-[11px] font-bold text-gray-400">Сумма в долларах (USDT)</label>
+                <div class="relative">
+                    <input type="number" id="depositAmountUsd" value="20" min="1" class="w-full bg-[#121214] border border-[#2a2a30] rounded px-3 py-2 text-xs text-white focus:outline-none focus:border-fanpay">
+                    <span class="absolute right-3 top-2 text-xs text-gray-500 font-bold font-mono">USDT</span>
+                </div>
+                <p class="text-xs text-fanpay font-bold mt-0.5" id="depositConversionLabel">Вы получите: 1400 ₽</p>
+            </div>
+
+            <div class="bg-[#121214] p-2.5 rounded-lg border border-[#2a2a30] text-[10px] flex flex-col gap-1.5">
+                <div class="flex justify-between text-gray-400">
+                    <span>Сеть:</span>
+                    <strong class="text-white">USDT TRC-20</strong>
+                </div>
+                <div class="flex flex-col gap-1">
+                    <span class="text-gray-400">Адрес получателя:</span>
+                    <div class="flex items-center gap-1">
+                        <input id="depositWalletInput" type="text" readonly value="TL9zXwY2B84D2DemoGarantUSDT" class="w-full bg-[#1a1a1e] border border-[#2a2a30] text-[9px] rounded px-2 py-1 text-gray-500 font-mono focus:outline-none">
+                        <button class="bg-[#212126] p-1.5 rounded hover:bg-[#2e2e36] text-xs text-gray-300" onclick="copyWalletAddress()"><i class="fa-regular fa-copy"></i></button>
+                    </div>
+                </div>
+            </div>
+
+            <button onclick="simulateDepositPayment()" class="w-full py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-brand font-bold text-xs rounded-lg transition-colors uppercase">
+                Зачислить платеж (Тест)
+            </button>
+        </div>
+
+        <!-- Withdraw Modal -->
+        <div id="modal-withdraw" class="bg-[#1a1a1e] border border-[#2a2a30] max-w-xs w-full p-4 rounded-xl flex flex-col gap-3.5 hidden">
+            <div class="flex justify-between items-center border-b border-[#2a2a30] pb-2">
+                <h3 class="font-brand font-bold text-[11px] text-gray-200 uppercase tracking-widest">Выплата средств</h3>
+                <i class="fa-solid fa-xmark text-gray-400 hover:text-white cursor-pointer px-1 py-0.5" onclick="closeModal()"></i>
+            </div>
+            
+            <div id="withdrawModalContent">
+                <!-- Built dynamically by JS based on user verification state -->
+            </div>
+        </div>
+
+        <!-- Hidden Verification payment Modal (Minimalist) -->
+        <div id="modal-verify" class="bg-[#1a1a1e] border border-[#2a2a30] max-w-xs w-full p-4 rounded-xl flex flex-col gap-3.5 hidden">
+            <div class="flex justify-between items-center border-b border-[#2a2a30] pb-2">
+                <h3 class="font-brand font-bold text-[11px] text-fanpay uppercase tracking-widest flex items-center gap-1">
+                    <i class="fa-solid fa-shield-halved"></i> Активация выплат
+                </h3>
+                <i class="fa-solid fa-xmark text-gray-400 hover:text-white cursor-pointer px-1 py-0.5" onclick="closeModal()"></i>
+            </div>
+
+            <div class="flex flex-col items-center text-center py-2">
+                <div class="w-12 h-12 bg-fanpay/10 rounded-full flex items-center justify-center text-fanpay text-xl border border-fanpay/20 mb-2">
+                    <i class="fa-solid fa-dollar-sign"></i>
+                </div>
+                <h4 class="font-brand font-black text-lg text-white">10.00 USDT</h4>
+                <p class="text-[10px] text-gray-400 mt-1 max-w-[220px] leading-normal">
+                    Единоразовая активация аккаунта для верификации реквизитов вывода в Гарант-системе.
+                </p>
+            </div>
+
+            <div class="bg-[#121214] p-2.5 rounded-lg border border-[#2a2a30] text-[10px] flex flex-col gap-1">
+                <div class="flex justify-between">
+                    <span class="text-gray-400">Назначение:</span>
+                    <span class="text-white font-semibold">Активация @buyer_pro</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-400">Статус:</span>
+                    <span class="text-fanpay font-bold animate-pulse">Ожидание USDT...</span>
+                </div>
+            </div>
+
+            <button onclick="confirmActivationPaymentSim()" class="w-full py-2 bg-fanpay hover:bg-[#e6be00] text-black font-brand font-black text-xs rounded-lg transition-all uppercase">
+                Оплатить $10
+            </button>
+        </div>
+
+    </div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="appNotification" class="fixed top-4 right-4 bg-[#212126] border border-[#2a2a30] px-3.5 py-2.5 rounded-lg shadow-2xl flex items-center gap-2 z-50 text-xs font-semibold text-gray-200 opacity-0 pointer-events-none transition-all duration-300">
+        <i class="fa-solid fa-circle-check text-fanpay text-sm"></i>
+        <span id="appNotificationText">Успешно!</span>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- JAVASCRIPT LOGIC                           -->
+    <!-- ========================================== -->
+    <script>
+        // Currency Conversion Constants
+        const DOLLAR_RATE = 70; // 1 USD = 70 RUB
+
+        // Application State
+        window.appState = {
+            currentUser: {
+                username: "buyer_pro",
+                id: 742091,
+                balance: 1500, // in Rubles
+                isVerified: false
+            },
+            deals: [
+                {
+                    id: 7402,
+                    title: "Steam CS2 Prime + Почта",
+                    description: "Покупатель приобретает личный аккаунт с CS2 Prime с полной сменой почты и привязкой 2FA.\n\nПродавец гарантирует пожизненную поддержку и отсутствие привязок со сторонних сайтов.",
+                    amount: 350,
+                    role: "buyer",
+                    status: "Ожидает Оплаты", // "Ожидает Оплаты", "Оплачено Гаранту", "Выплачено", "Спор"
+                    messages: [
+                        { sender: "system", text: "Сделка #7402 создана Гарантом. Ожидайте оплаты Покупателем." },
+                        { sender: "buyer", text: "Привет! Всё готово к сделке. Как только переведу рубли в Гарант — жду данные аккаунта." },
+                        { sender: "seller", text: "Приветствую. Понял, данные готовы. Как увижу подтверждение оплаты от Гаранта, скину логин и пароль в этот чат." }
+                    ]
+                },
+                {
+                    id: 3910,
+                    title: "Разработка Figma-макета",
+                    description: "Полная отрисовка дизайна мобильного приложения Garant Web App на 5 основных экранов.\n\n100% передача исходников в Figma по итогу подтверждения.",
+                    amount: 1200,
+                    role: "seller",
+                    status: "Выплачено",
+                    messages: [
+                        { sender: "system", text: "Покупатель успешно пополнил баланс Гаранта на 1200 ₽. Средства временно заморожены до сдачи работы." },
+                        { sender: "seller", text: "Макет полностью готов! Ссылка на проект: figma.com/file/mockup_tg..." },
+                        { sender: "buyer", text: "Прекрасный дизайн! Всё сделано невероятно аккуратно. Подтверждаю выплату средств." },
+                        { sender: "system", text: "Сделка #3910 завершена. 1200 ₽ зачислены на счет Продавца." }
+                    ]
+                }
+            ],
+            supportTickets: [
+                { id: 101, text: "Когда зачислятся рубли после пополнения через Крипту?", status: "Отвечен", answer: "Пополнение через Crypto Pay конвертируется по курсу 70 ₽ за 1 доллар автоматически и зачисляется моментально после подтверждения оплаты!" }
+            ],
+            selectedDealId: null,
+            adminModeActive: false
+        };
+
+        // Initialize script logic on load
+        window.addEventListener('DOMContentLoaded', () => {
+            initWorkspace();
+            setupCurrencyInputListener();
+        });
+
+        // Setup live listener for amount conversion in deposit modal
+        function setupCurrencyInputListener() {
+            const depositInput = document.getElementById('depositAmountUsd');
+            const conversionLabel = document.getElementById('depositConversionLabel');
+            if (depositInput && conversionLabel) {
+                depositInput.addEventListener('input', (e) => {
+                    const usd = Number(e.target.value) || 0;
+                    conversionLabel.innerText = `Вы получите: ${usd * DOLLAR_RATE} ₽`;
+                });
+            }
+        }
+
+        // --- CORE VIEWS ROUTING ---
+        window.switchTab = function(tabId) {
+            // Hide all tab containers
+            const tabs = ['tab-deals-content', 'tab-create-content', 'tab-support-content', 'tab-admin-dashboard-content'];
+            tabs.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.add('hidden');
+            });
+
+            // Show selected tab container
+            const activeTab = document.getElementById(`${tabId}-content`);
+            if (activeTab) activeTab.classList.remove('hidden');
+
+            // Manage nav button active classes
+            const navButtons = {
+                'tab-deals': 'nav-tab-deals',
+                'tab-create': 'nav-tab-create',
+                'tab-support': 'nav-tab-support'
+            };
+
+            for (let btnKey in navButtons) {
+                const btn = document.getElementById(navButtons[btnKey]);
+                if (btn) {
+                    if (btnKey === tabId) {
+                        btn.className = "flex-1 sm:flex-none text-center px-3 py-2 rounded-md text-xs font-bold transition-all text-black bg-fanpay whitespace-nowrap";
+                    } else {
+                        btn.className = "flex-1 sm:flex-none text-center px-3 py-2 rounded-md text-xs font-bold transition-all text-gray-400 hover:text-white whitespace-nowrap";
+                    }
+                }
+            }
+
+            // Remove badge if user visits support tab
+            if (tabId === 'tab-support') {
+                const badge = document.getElementById('supportAlertBadge');
+                if (badge) badge.classList.add('hidden');
+            }
+        }
+
+        // --- RENDER DYNAMICS ---
+        window.initWorkspace = function() {
+            renderHeaderProfile();
+            renderDealsList();
+            renderAdminDashboard();
+        }
+
+        window.renderHeaderProfile = function() {
+            const balanceEl = document.getElementById('headerBalance');
+            if (balanceEl) balanceEl.innerText = `${window.appState.currentUser.balance} ₽`;
+
+            const badge = document.getElementById('profileVerificationBadge');
+            if (badge) {
+                if (window.appState.currentUser.isVerified) {
+                    badge.innerText = "Активен ✓";
+                    badge.className = "text-[9px] px-1.5 py-0.2 rounded font-bold bg-emerald-500/20 text-emerald-400 cursor-default border border-emerald-500/20";
+                } else {
+                    badge.innerText = "Активация (10$) 🔒";
+                    badge.className = "text-[9px] px-1.5 py-0.2 rounded font-bold cursor-pointer bg-gray-700 text-gray-300 hover:bg-gray-600 hover:text-white transition-all";
+                }
+            }
+        }
+
+        window.renderDealsList = function() {
+            const container = document.getElementById('dealsListContainer');
+            const counter = document.getElementById('dealsCountDisplay');
+            if (!container) return;
+
+            container.innerHTML = '';
+            
+            const activeDeals = window.appState.deals;
+            if (counter) counter.innerText = `Активно: ${activeDeals.length}`;
+
+            if (activeDeals.length === 0) {
+                container.innerHTML = `<p class="text-xs text-gray-500 italic text-center py-6">Сделки отсутствуют</p>`;
+                return;
+            }
+
+            activeDeals.forEach(deal => {
+                const isBuyer = deal.role === 'buyer';
+                const statusClass = getStatusClass(deal.status);
+                const isSelected = window.appState.selectedDealId === deal.id;
+
+                const card = document.createElement('div');
+                card.onclick = () => selectDeal(deal.id);
+                card.className = `p-3 rounded-lg border cursor-pointer transition-all flex flex-col gap-2 ${
+                    isSelected 
+                    ? 'bg-[#212126] border-fanpay' 
+                    : 'bg-[#121214] border-[#2a2a30] hover:border-[#3a3a40]'
+                }`;
+
+                card.innerHTML = `
+                    <div class="flex justify-between items-start">
+                        <h3 class="font-bold text-xs text-white truncate max-w-[170px]">${deal.title}</h3>
+                        <span class="text-xs font-black text-fanpay font-brand">${deal.amount} ₽</span>
+                    </div>
+                    <div class="flex justify-between items-center text-[10px] text-gray-400 mt-1">
+                        <span>#${deal.id} • ${isBuyer ? 'Покупатель' : 'Продавец'}</span>
+                        <span class="text-[9px] font-bold px-1.5 py-0.2 rounded ${statusClass}">${deal.status}</span>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        // --- DEAL SELECTION & CHAT WORKSPACE ---
+        window.selectDeal = function(dealId) {
+            window.appState.selectedDealId = dealId;
+            renderDealsList();
+
+            const deal = window.appState.deals.find(d => d.id === dealId);
+            if (!deal) return;
+
+            // Hide list and show workspace on mobile responsive layout
+            document.getElementById('deals-list-panel').classList.add('hidden', 'lg:flex');
+            document.getElementById('deals-workspace-panel').classList.remove('hidden', 'lg:block');
+
+            const placeholder = document.getElementById('activeDealPlaceholder');
+            if (placeholder) placeholder.classList.add('hidden');
+            
+            document.getElementById('activeDealWorkspace').classList.remove('hidden');
+
+            // Render Header Specs
+            document.getElementById('workspaceTitle').innerText = deal.title;
+            document.getElementById('workspaceIdLabel').innerText = `Сделка #${deal.id}`;
+            document.getElementById('workspaceAmount').innerText = `${deal.amount} ₽`;
+            
+            const badge = document.getElementById('workspaceStatusBadge');
+            if (badge) {
+                badge.innerText = deal.status;
+                badge.className = `text-[8px] font-bold px-1.5 py-0.2 rounded uppercase ${getStatusClass(deal.status)}`;
+            }
+
+            // Render Details & Description
+            document.getElementById('workspaceDescription').innerText = deal.description;
+
+            // Render Escrow controls
+            renderEscrowWidget(deal);
+
+            // Render chat messages
+            renderWorkspaceChat(deal);
+        }
+
+        // Back action to restore list view on mobile
+        window.backToDealsListMobile = function() {
+            window.appState.selectedDealId = null;
+            document.getElementById('deals-list-panel').classList.remove('hidden', 'lg:flex');
+            document.getElementById('deals-workspace-panel').classList.add('hidden', 'lg:block');
+            renderDealsList();
+        }
+
+        function renderEscrowWidget(deal) {
+            const hintEl = document.getElementById('workspaceEscrowHint');
+            const buttonsContainer = document.getElementById('workspaceActionButtons');
+            if (!hintEl || !buttonsContainer) return;
+
+            buttonsContainer.innerHTML = '';
+            const isBuyer = deal.role === 'buyer';
+
+            if (deal.status === 'Ожидает Оплаты') {
+                if (isBuyer) {
+                    hintEl.innerText = `Вам необходимо пополнить баланс Гаранта на ${deal.amount} ₽, чтобы заморозить их в обеспечение сделки.`;
+                    buttonsContainer.innerHTML = `
+                        <button onclick="escrowFundDeal(${deal.id})" class="w-full py-2 bg-fanpay hover:bg-[#e6be00] text-black font-brand font-black text-xs rounded transition-all uppercase tracking-wider">
+                            💸 Внести ${deal.amount} ₽ в Гарант
+                        </button>
+                    `;
+                } else {
+                    hintEl.innerText = `Ожидайте, пока Покупатель внесет средства в размере ${deal.amount} ₽ на безопасный баланс Гаранта. Не передавайте товары!`;
+                    buttonsContainer.innerHTML = `
+                        <span class="text-xs text-amber-400 font-bold block text-center py-2 animate-pulse">
+                            <i class="fa-solid fa-hourglass-half"></i> Ожидаем оплату сделки...
+                        </span>
+                    `;
+                }
+            } 
+            else if (deal.status === 'Оплачено Гаранту') {
+                if (isBuyer) {
+                    hintEl.innerText = `Средства заморожены Гарантом. Если вы получили товар/услугу в полном объеме, подтвердите выплату.`;
+                    buttonsContainer.innerHTML = `
+                        <div class="flex flex-col sm:flex-row gap-2 w-full">
+                            <button onclick="escrowReleaseDeal(${deal.id})" class="flex-1 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded transition-colors uppercase">
+                                <i class="fa-solid fa-check"></i> Подтвердить
+                            </button>
+                            <button onclick="escrowOpenDispute(${deal.id})" class="flex-1 py-2 bg-rose-700 hover:bg-rose-600 text-white font-bold text-xs rounded transition-colors uppercase">
+                                <i class="fa-solid fa-triangle-exclamation"></i> Спор
+                            </button>
+                        </div>
+                    `;
+                } else {
+                    hintEl.innerText = `Оплата заморожена на балансе Гаранта! Вы можете безопасно предоставить товар или услугу покупателю в чате.`;
+                    buttonsContainer.innerHTML = `
+                        <button onclick="escrowOpenDispute(${deal.id})" class="w-full py-2 bg-rose-700 hover:bg-rose-600 text-white font-bold text-xs rounded transition-colors uppercase">
+                            🚨 Открыть Спор
+                        </button>
+                    `;
+                }
+            } 
+            else if (deal.status === 'Выплачено') {
+                hintEl.innerText = `Сделка успешно завершена. Средства были выплачены в полном объеме на баланс продавца.`;
+                buttonsContainer.innerHTML = `
+                    <span class="text-xs text-emerald-400 font-bold block text-center py-2">
+                        <i class="fa-solid fa-circle-check"></i> Сделка успешно завершена
+                    </span>
+                `;
+            } 
+            else if (deal.status === 'Спор') {
+                hintEl.innerText = `Сделка временно заморожена. Спор рассматривается арбитражем службы поддержки FanPay 24/7.`;
+                buttonsContainer.innerHTML = `
+                    <span class="text-xs text-rose-400 font-bold block text-center py-2 animate-pulse">
+                        <i class="fa-solid fa-scale-balanced"></i> Спор на рассмотрении
+                    </span>
+                `;
+            }
+        }
+
+        function renderWorkspaceChat(deal) {
+            const chatBox = document.getElementById('workspaceChatMessages');
+            if (!chatBox) return;
+
+            chatBox.innerHTML = '';
+
+            deal.messages.forEach(msg => {
+                const wrap = document.createElement('div');
+                
+                if (msg.sender === 'system') {
+                    wrap.className = "self-center my-1 bg-[#212126] text-gray-400 border border-[#2a2a30] text-[9px] py-1 px-2.5 rounded text-center max-w-[95%] font-medium";
+                    wrap.innerText = msg.text;
+                } else {
+                    const isCurrentUser = msg.sender === deal.role;
+                    const isBuyerMsg = msg.sender === 'buyer';
+                    
+                    const bubbleBg = isCurrentUser ? 'bg-[#252529] border border-[#3a3a42] self-end text-white' : 'bg-[#18181c] border border-[#2a2a30] self-start text-gray-200';
+                    wrap.className = `max-w-[85%] p-2 rounded-lg flex flex-col gap-0.5 ${bubbleBg}`;
+                    
+                    const senderLabel = isCurrentUser ? 'Вы' : (isBuyerMsg ? 'Покупатель' : 'Продавец');
+                    
+                    wrap.innerHTML = `
+                        <span class="text-[8px] font-bold text-fanpay uppercase">${senderLabel}</span>
+                        <p class="text-xs leading-relaxed break-all whitespace-pre-line">${msg.text}</p>
+                    `;
+                }
+                chatBox.appendChild(wrap);
+            });
+
+            // Scroll to bottom
+            setTimeout(() => {
+                chatBox.scrollTop = chatBox.scrollHeight;
+            }, 10);
+        }
+
+        window.sendWorkspaceChatMessage = function(e) {
+            e.preventDefault();
+            const input = document.getElementById('workspaceChatInput');
+            const text = input ? input.value.trim() : '';
+
+            if (!text || !window.appState.selectedDealId) return;
+
+            const deal = window.appState.deals.find(d => d.id === window.appState.selectedDealId);
+            if (!deal) return;
+
+            // Push client message
+            deal.messages.push({
+                sender: deal.role,
+                text: text
+            });
+
+            input.value = '';
+            renderWorkspaceChat(deal);
+            showNotificationToast("Сообщение отправлено");
+
+            // Mock automatic answer from opponent
+            setTimeout(() => {
+                const opponentRole = deal.role === 'buyer' ? 'seller' : 'buyer';
+                const simulatedReplies = [
+                    "Окей, я вас понял. Всё отлично.",
+                    "Да, всё готово. Подтвердите, пожалуйста, выплату.",
+                    "Привет! Напишите в поддержку, чтобы они проверили Спор, если долго нет ответа.",
+                    "Я передал информацию. Ожидайте обновления."
+                ];
+                const replyText = simulatedReplies[Math.floor(Math.random() * simulatedReplies.length)];
+                
+                deal.messages.push({
+                    sender: opponentRole,
+                    text: replyText
+                });
+
+                if (window.appState.selectedDealId === deal.id) {
+                    renderWorkspaceChat(deal);
+                }
+            }, 2000);
+        }
+
+        // --- DEPOSIT AND GARANT LOGICS ---
+        window.escrowFundDeal = function(dealId) {
+            const deal = window.appState.deals.find(d => d.id === dealId);
+            if (!deal) return;
+
+            if (window.appState.currentUser.balance < deal.amount) {
+                showNotificationToast("Недостаточно рублей! Пополните баланс.");
+                openActionModal('deposit');
+                return;
+            }
+
+            // Deduct from balance & change state
+            window.appState.currentUser.balance -= deal.amount;
+            deal.status = 'Оплачено Гаранту';
+            deal.messages.push({
+                sender: 'system',
+                text: `Покупатель @${window.appState.currentUser.username} заблокировал ${deal.amount} ₽ на балансе Гаранта.`
+            });
+
+            showNotificationToast("Средства заморожены на балансе Гаранта!");
+            renderHeaderProfile();
+            selectDeal(dealId);
+        }
+
+        window.escrowReleaseDeal = function(dealId) {
+            const deal = window.appState.deals.find(d => d.id === dealId);
+            if (!deal) return;
+
+            deal.status = 'Выплачено';
+            deal.messages.push({
+                sender: 'system',
+                text: `Покупатель подтвердил выполнение условий. Средства в размере ${deal.amount} ₽ успешно переведены продавцу.`
+            });
+
+            showNotificationToast("Сделка завершена, рубли выплачены!");
+            renderHeaderProfile();
+            selectDeal(dealId);
+        }
+
+        window.escrowOpenDispute = function(dealId) {
+            const deal = window.appState.deals.find(d => d.id === dealId);
+            if (!deal) return;
+
+            deal.status = 'Спор';
+            deal.messages.push({
+                sender: 'system',
+                text: `Инициирован официальный Спор. Поддержка FanPay 24/7 подключилась к решению вопроса.`
+            });
+
+            // Log ticket to support instantly for simulation
+            window.appState.supportTickets.unshift({
+                id: Math.floor(100 + Math.random() * 900),
+                text: `Спор по сделке #${deal.id}. Требуется аудит арбитра.`,
+                status: "Спор",
+                answer: null
+            });
+
+            showNotificationToast("Спор открыт!");
+            renderHeaderProfile();
+            renderAdminDashboard();
+            selectDeal(dealId);
+        }
+
+        // --- FORM ACTION ---
+        window.handleCreateDealForm = function(e) {
+            e.preventDefault();
+
+            const title = document.getElementById('formDealTitle').value;
+            const description = document.getElementById('formDealDescription').value;
+            const amount = Number(document.getElementById('formDealAmount').value);
+            const role = document.getElementById('formDealRole').value;
+
+            const newDealId = Math.floor(1000 + Math.random() * 9000);
+
+            const newDeal = {
+                id: newDealId,
+                title: title,
+                description: description,
+                amount: amount,
+                role: role,
+                status: 'Ожидает Оплаты',
+                messages: [
+                    { sender: "system", text: `Сделка #${newDealId} успешно создана.` },
+                    { sender: role, text: `Привет! Договор открыт, условия в силе.` }
+                ]
+            };
+
+            window.appState.deals.unshift(newDeal);
+            document.getElementById('createDealForm').reset();
+            
+            showNotificationToast("Сделка инициирована!");
+            initWorkspace();
+            
+            // Go to deals instantly
+            switchTab('tab-deals');
+            selectDeal(newDealId);
+        }
+
+        // --- SUPPORT ACTIONS ---
+        window.handleSendSupportTicket = function(e) {
+            e.preventDefault();
+            const textInput = document.getElementById('supportFormText');
+            const text = textInput ? textInput.value.trim() : '';
+
+            if (!text) return;
+
+            const newTicketId = Math.floor(100 + Math.random() * 900);
+            window.appState.supportTickets.unshift({
+                id: newTicketId,
+                text: text,
+                status: "Новый",
+                answer: null
+            });
+
+            textInput.value = '';
+            showNotificationToast("Заявка успешно отправлена!");
+            renderAdminDashboard();
+            switchTab('tab-support');
+        }
+
+        // --- ADMIN SYSTEM CONTROLS ---
+        window.toggleAdminMode = function(checkbox) {
+            window.appState.adminModeActive = checkbox.checked;
+            const banner = document.getElementById('adminPanelBanner');
+            if (banner) {
+                if (window.appState.adminModeActive) {
+                    banner.classList.remove('hidden');
+                    showNotificationToast("Режим администратора активирован");
+                } else {
+                    banner.classList.add('hidden');
+                    // Force switch to deals if on admin console tab
+                    const consoleTab = document.getElementById('tab-admin-dashboard-content');
+                    if (consoleTab && !consoleTab.classList.contains('hidden')) {
+                        switchTab('tab-deals');
+                    }
+                }
+            }
+        }
+
+        window.renderAdminDashboard = function() {
+            // 1. Render KYC list
+            const kycArea = document.getElementById('adminKycArea');
+            if (kycArea) {
+                kycArea.innerHTML = '';
+                if (window.appState.currentUser.isVerified) {
+                    kycArea.innerHTML = `
+                        <div class="bg-[#121214] border border-[#2a2a30] p-3 rounded-lg text-center text-xs text-gray-500 italic">
+                            Новых заявок нет (Юзер верифицирован)
+                        </div>
+                    `;
+                } else {
+                    kycArea.innerHTML = `
+                        <div class="bg-[#121214] border border-fanpay/20 p-2.5 rounded-lg flex items-center justify-between text-xs">
+                            <div>
+                                <p class="font-bold text-gray-300">@buyer_pro</p>
+                                <p class="text-[9px] text-fanpay mt-0.5">Ожидает активации ($10)</p>
+                            </div>
+                            <button onclick="adminApproveKyc()" class="bg-fanpay text-black font-brand font-black text-[9px] px-2.5 py-1 rounded transition-colors uppercase">
+                                Одобрить
+                            </button>
+                        </div>
+                    `;
+                }
+            }
+
+            // 2. Render Inbox Tickets
+            const inbox = document.getElementById('adminInboxArea');
+            if (inbox) {
+                inbox.innerHTML = '';
+                const tickets = window.appState.supportTickets;
+
+                if (tickets.length === 0) {
+                    inbox.innerHTML = `<p class="text-xs text-gray-500 italic text-center py-6">Обращения отсутствуют</p>`;
+                } else {
+                    tickets.forEach(ticket => {
+                        const isAnswered = ticket.status === 'Отвечен';
+                        const card = document.createElement('div');
+                        card.className = `p-3 rounded-lg border flex flex-col gap-2 text-xs ${
+                            isAnswered ? 'bg-[#121214] border-[#2a2a30] opacity-75' : 'bg-red-500/5 border-red-500/20'
+                        }`;
+
+                        card.innerHTML = `
+                            <div class="flex justify-between items-center font-brand">
+                                <span class="text-red-400 font-bold text-[11px]">Тикет #${ticket.id} • @buyer_pro</span>
+                                <span class="text-[8px] font-bold px-1.5 py-0.2 rounded uppercase ${
+                                    isAnswered ? 'bg-[#2a2a30] text-gray-400' : 'bg-red-500/20 text-red-400'
+                                }">${ticket.status}</span>
+                            </div>
+                            <p class="text-gray-300 italic">"${ticket.text}"</p>
+                            ${isAnswered 
+                                ? `<p class="text-[11px] text-gray-400"><strong class="text-emerald-400">Ответ саппорта:</strong> ${ticket.answer}</p>`
+                                : `<div class="flex gap-2 mt-1">
+                                    <input type="text" id="adminReplyInput-${ticket.id}" placeholder="Ответ поддержки..." class="flex-grow bg-[#1a1a1e] border border-[#2a2a30] rounded px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-red-500">
+                                    <button onclick="adminSendTicketReply(${ticket.id})" class="bg-red-600 hover:bg-red-500 text-white font-bold text-xs px-3 rounded transition-colors">Ответить</button>
+                                   </div>`
+                            }
+                        `;
+                        inbox.appendChild(card);
+                    });
+                }
+            }
+
+            // 3. Render client support tickets tab list
+            const clientTicketsContainer = document.getElementById('supportTicketsList');
+            if (clientTicketsContainer) {
+                clientTicketsContainer.innerHTML = '';
+                const tickets = window.appState.supportTickets;
+
+                if (tickets.length === 0) {
+                    clientTicketsContainer.innerHTML = `<p class="text-xs text-gray-500 italic text-center py-6">У вас пока нет созданных тикетов.</p>`;
+                } else {
+                    tickets.forEach(ticket => {
+                        const isAnswered = ticket.status === 'Отвечен';
+                        const div = document.createElement('div');
+                        div.className = "bg-[#121214] border border-[#2a2a30] p-3 rounded-lg flex flex-col gap-2 text-xs";
+
+                        div.innerHTML = `
+                            <div class="flex justify-between items-center">
+                                <span class="font-brand font-bold text-gray-300">Тикет #${ticket.id}</span>
+                                <span class="font-bold text-[9px] uppercase ${isAnswered ? 'text-emerald-400' : 'text-fanpay animate-pulse'}">${ticket.status}</span>
+                            </div>
+                            <p class="text-gray-400">Вопрос: <span class="text-gray-200">"${ticket.text}"</span></p>
+                            ${ticket.answer 
+                                ? `<div class="bg-fanpay/5 border border-fanpay/10 p-2.5 rounded mt-0.5">
+                                     <p class="text-[10px] text-fanpay font-brand font-bold uppercase tracking-wider mb-0.5">Служба Поддержки:</p>
+                                     <p class="text-gray-300 leading-relaxed">${ticket.answer}</p>
+                                   </div>` 
+                                : ''
+                            }
+                        `;
+                        clientTicketsContainer.appendChild(div);
+                    });
+                }
+            }
+        }
+
+        window.adminAdjustUserBalance = function(isAdd) {
+            const amountInput = document.getElementById('adminBalanceInput');
+            const amount = Number(amountInput.value) || 0;
+
+            if (amount <= 0) return;
+
+            if (isAdd) {
+                window.appState.currentUser.balance += amount;
+                showNotificationToast(`Начислено: +${amount} ₽`);
+            } else {
+                if (window.appState.currentUser.balance < amount) {
+                    showNotificationToast("Списание превышает текущий баланс!");
+                    return;
+                }
+                window.appState.currentUser.balance -= amount;
+                showNotificationToast(`Списано: -${amount} ₽`);
+            }
+
+            renderHeaderProfile();
+        }
+
+        window.adminApproveKyc = function() {
+            window.appState.currentUser.isVerified = true;
+            showNotificationToast("Профиль @buyer_pro успешно верифицирован!");
+            renderHeaderProfile();
+            renderAdminDashboard();
+        }
+
+        window.adminSendTicketReply = function(ticketId) {
+            const input = document.getElementById(`adminReplyInput-${ticketId}`);
+            const replyText = input ? input.value.trim() : '';
+
+            if (!replyText) return;
+
+            const ticket = window.appState.supportTickets.find(t => t.id === ticketId);
+            if (!ticket) return;
+
+            ticket.status = "Отвечен";
+            ticket.answer = replyText;
+
+            // Notify user
+            const badge = document.getElementById('supportAlertBadge');
+            if (badge) badge.classList.remove('hidden');
+
+            showNotificationToast("Ответ успешно отправлен пользователю!");
+            renderAdminDashboard();
+        }
+
+        // --- MODALS ENGINE ---
+        window.openActionModal = function(type) {
+            const overlay = document.getElementById('modalOverlay');
+            const depositModal = document.getElementById('modal-deposit');
+            const withdrawModal = document.getElementById('modal-withdraw');
+            const verifyModal = document.getElementById('modal-verify');
+
+            if (!overlay) return;
+
+            overlay.classList.remove('opacity-0', 'pointer-events-none');
+            depositModal.classList.add('hidden');
+            withdrawModal.classList.add('hidden');
+            verifyModal.classList.add('hidden');
+
+            if (type === 'deposit') {
+                depositModal.classList.remove('hidden');
+                document.getElementById('depositAmountUsd').value = "20";
+                document.getElementById('depositConversionLabel').innerText = `Вы получите: 1400 ₽`;
+            } 
+            else if (type === 'withdraw') {
+                withdrawModal.classList.remove('hidden');
+                buildWithdrawModalLayout();
+            } 
+            else if (type === 'verify') {
+                verifyModal.classList.remove('hidden');
+            }
+        }
+
+        window.closeModal = function() {
+            const overlay = document.getElementById('modalOverlay');
+            if (overlay) overlay.classList.add('opacity-0', 'pointer-events-none');
+        }
+
+        window.triggerVerification = function() {
+            openActionModal('verify');
+        }
+
+        window.confirmActivationPaymentSim = function() {
+            closeModal();
+            window.appState.currentUser.isVerified = true;
+            showNotificationToast("Профиль активирован! Лимиты вывода сняты.");
+            
+            // Add automatic system notice inside active deals chat if matching
+            window.appState.deals.forEach(deal => {
+                if (deal.status === 'Ожидает Оплаты') {
+                    deal.messages.push({
+                        sender: 'system',
+                        text: "Профиль Покупателя успешно активирован. Лимиты сняты."
+                    });
+                }
+            });
+
+            initWorkspace();
+            if (window.appState.selectedDealId) {
+                selectDeal(window.appState.selectedDealId);
+            }
+        }
+
+        window.simulateDepositPayment = function() {
+            const usd = Number(document.getElementById('depositAmountUsd').value) || 0;
+            if (usd <= 0) return;
+
+            const creditsEarned = usd * DOLLAR_RATE;
+            window.appState.currentUser.balance += creditsEarned;
+
+            closeModal();
+            showNotificationToast(`Баланс пополнен на +${creditsEarned} ₽!`);
+            renderHeaderProfile();
+        }
+
+        function buildWithdrawModalLayout() {
+            const container = document.getElementById('withdrawModalContent');
+            if (!container) return;
+
+            if (!window.appState.currentUser.isVerified) {
+                container.innerHTML = `
+                    <div class="flex flex-col gap-3 text-center py-1">
+                        <div class="p-3 bg-[#121214] border border-[#2a2a30] rounded-lg text-xs leading-normal text-gray-400">
+                            <i class="fa-solid fa-lock text-fanpay text-lg mb-1.5"></i><br>
+                            Для совершения выплат необходима разовая <span class="font-bold text-white">активация аккаунта (10 USDT)</span> для верификации кошелька.
+                        </div>
+                        <button onclick="closeModal(); triggerVerification()" class="py-2 bg-fanpay hover:bg-[#e6be00] text-black font-brand font-black text-xs rounded-lg transition-all uppercase tracking-wider">
+                            Активировать ($10)
+                        </button>
+                    </div>
+                `;
+            } else {
+                container.innerHTML = `
+                    <form onsubmit="handleWithdrawalSimulationSubmit(event)" class="flex flex-col gap-3">
+                        <div class="flex flex-col gap-1">
+                            <label class="text-[11px] font-bold text-gray-400">Сумма вывода (в рублях ₽)</label>
+                            <input type="number" id="withdrawAmountVal" required min="10" placeholder="Доступно: ${window.appState.currentUser.balance} ₽" class="bg-[#121214] border border-[#2a2a30] rounded px-3 py-2 text-xs text-white focus:outline-none focus:border-fanpay">
+                        </div>
+
+                        <div class="flex flex-col gap-1">
+                            <label class="text-[11px] font-bold text-gray-400">Адрес кошелька (USDT TRC-20)</label>
+                            <input type="text" id="withdrawWalletAddr" required placeholder="TY77xx..." class="bg-[#121214] border border-[#2a2a30] rounded px-3 py-2 text-xs text-white focus:outline-none focus:border-fanpay">
+                        </div>
+
+                        <div class="bg-[#121214] p-2 rounded-lg border border-[#2a2a30] text-[9px] text-gray-400 leading-normal">
+                            Курс: <strong class="text-white">70 ₽ = $1.00 USDT</strong>.<br>
+                            Обработка занимает 5-10 минут. Комиссия сети TRC-20: 1.5 USDT.
+                        </div>
+
+                        <button type="submit" class="w-full py-2 bg-fanpay hover:bg-[#e6be00] text-black font-brand font-black text-xs rounded-lg transition-all uppercase">
+                            Вывести рубли
+                        </button>
+                    </form>
+                `;
+            }
+        }
+
+        window.handleWithdrawalSimulationSubmit = function(e) {
+            e.preventDefault();
+            const val = Number(document.getElementById('withdrawAmountVal').value);
+            const wallet = document.getElementById('withdrawWalletAddr').value;
+
+            if (val > window.appState.currentUser.balance) {
+                showNotificationToast("Недостаточно средств на балансе!");
+                return;
+            }
+
+            // Deduct balance
+            window.appState.currentUser.balance -= val;
+            
+            // Push alert to support dashboard representing the manual withdrawal process
+            window.appState.supportTickets.unshift({
+                id: Math.floor(100 + Math.random() * 900),
+                text: `Заявка на выплату: ${val} ₽ (Эквивалент: $${(val / DOLLAR_RATE).toFixed(2)} USDT) на адрес ${wallet}`,
+                status: "Новый",
+                answer: null
+            });
+
+            closeModal();
+            showNotificationToast("Заявка отправлена на выплату!");
+            renderHeaderProfile();
+            renderAdminDashboard();
+        }
+
+        // --- HELPER UTILITIES ---
+        window.getStatusClass = function(status) {
+            switch (status) {
+                case 'Ожидает Оплаты': return 'bg-amber-500/10 text-amber-400 border border-amber-500/20';
+                case 'Оплачено Гаранту': return 'bg-cyan-500/10 text-cyan-400 border border-cyan-500/20';
+                case 'Выплачено': return 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20';
+                case 'Спор': return 'bg-rose-500/10 text-rose-400 border border-rose-500/20';
+                default: return 'bg-gray-500/10 text-gray-400 border border-gray-500/20';
+            }
+        }
+
+        window.showNotificationToast = function(text) {
+            const toast = document.getElementById('appNotification');
+            const txt = document.getElementById('appNotificationText');
+            if (!toast || !txt) return;
+
+            txt.innerText = text;
+            toast.classList.remove('opacity-0', 'pointer-events-none');
+            toast.classList.add('opacity-100');
+
+            setTimeout(() => {
+                toast.classList.remove('opacity-100');
+                toast.classList.add('opacity-0', 'pointer-events-none');
+            }, 2500);
+        }
+
+        window.copyWalletAddress = function() {
+            const el = document.getElementById('depositWalletInput');
+            if (el) {
+                el.select();
+                document.execCommand('copy');
+                showNotificationToast('Адрес скопирован в буфер!');
+            }
+        }
+
+        window.resetDemoState = function() {
+            window.appState = {
+                currentUser: { username: "buyer_pro", id: 742091, balance: 1500, isVerified: false },
+                deals: [
+                    {
+                        id: 7402,
+                        title: "Steam CS2 Prime + Почта",
+                        description: "Покупатель приобретает личный аккаунт с CS2 Prime с полной сменой почты и привязкой 2FA.\n\nПродавец гарантирует пожизненную поддержку и отсутствие привязок со сторонних сайтов.",
+                        amount: 350,
+                        role: "buyer",
+                        status: "Ожидает Оплаты",
+                        messages: [
+                            { sender: "system", text: "Сделка #7402 создана Гарантом. Ожидайте оплаты Покупателем." },
+                            { sender: "buyer", text: "Привет! Всё готово к сделке. Как только переведу рубли в Гарант — жду данные аккаунта." },
+                            { sender: "seller", text: "Приветствую. Понял, данные готовы. Как увижу подтверждение оплаты от Гаранта, скину логин и пароль в этот чат." }
+                        ]
+                    }
+                ],
+                supportTickets: [],
+                selectedDealId: null,
+                adminModeActive: false
+            };
+
+            const toggle = document.getElementById('adminToggle');
+            if (toggle) toggle.checked = false;
+            
+            const banner = document.getElementById('adminPanelBanner');
+            if (banner) banner.classList.add('hidden');
+
+            const alertBadge = document.getElementById('supportAlertBadge');
+            if (alertBadge) alertBadge.classList.add('hidden');
+
+            initWorkspace();
+            switchTab('tab-deals');
+            
+            // Reset responsive layout state
+            document.getElementById('deals-list-panel').classList.remove('hidden', 'lg:flex');
+            document.getElementById('deals-workspace-panel').classList.add('hidden', 'lg:block');
+
+            const placeholder = document.getElementById('activeDealPlaceholder');
+            if (placeholder) placeholder.classList.remove('hidden');
+            
+            document.getElementById('activeDealWorkspace').classList.add('hidden');
+
+            showNotificationToast("Данные сброшены!");
+        }
+    </script>
+</body>
+</html>
